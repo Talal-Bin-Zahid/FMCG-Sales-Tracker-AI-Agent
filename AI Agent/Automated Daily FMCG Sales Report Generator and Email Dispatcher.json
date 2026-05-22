@@ -1,0 +1,825 @@
+{
+  "name": "Automated Daily FMCG Sales Report Generator and Email Dispatcher",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "id": "0066ed7d-5205-45e1-86ab-8ed845906790",
+      "name": "Daily 6 PM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1645060455,
+          "mode": "list",
+          "cachedResultName": "Daily Sales Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok/edit#gid=1645060455"
+        },
+        "options": {}
+      },
+      "id": "0def48a5-1535-4bb7-825c-34379ce92223",
+      "name": "Read Sales Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "e6WYGp0FpcuPYBkh",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1681209540,
+          "mode": "list",
+          "cachedResultName": "Targets & Config",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok/edit#gid=1681209540"
+        },
+        "options": {}
+      },
+      "id": "7942218c-231f-49c5-9838-a89563cdbcbb",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1376,
+        688
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "e6WYGp0FpcuPYBkh",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.Date }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "id-2",
+              "leftValue": "={{ $json.Rep_Name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b694c5-2962-44b1-ae9b-2f88847b8782",
+      "name": "Validate Data",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        704,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get today's date in YYYY-MM-DD format\nconst today = $today.toFormat('yyyy-MM-dd');\n\n// Filter items where Date field matches today's date\nconst filteredItems = $input.all().filter(item => {\n  const itemDate = item.json.Date;\n  \n  // Validate date format (YYYY-MM-DD)\n  const dateRegex = /^\\d{4}-\\d{2}-\\d{2}$/;\n  \n  if (!itemDate || !dateRegex.test(itemDate)) {\n    return false;\n  }\n  \n  return itemDate === today;\n});\n\n// Return filtered items\nreturn filteredItems;"
+      },
+      "id": "840fa1ff-7f45-4a90-8fc1-df20b24a54dc",
+      "name": "Filter Today's Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $input.all().length }}",
+              "rightValue": "0",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "af087b98-b6c2-430f-ab2a-91a0129f06a1",
+      "name": "Check Data Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1152,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calculate KPIs and rank sales reps\nconst items = $input.all();\n\n// Process each rep's data\nconst repsData = items.map(item => {\n  const data = item.json;\n  \n  // Calculate achievement percentage\n  const achievementPercentage = data.Daily_Target_PKR > 0 \n    ? ((data.Sales_Value_PKR / data.Daily_Target_PKR) * 100).toFixed(2)\n    : 0;\n  \n  return {\n    ...data,\n    Achievement_Percentage: parseFloat(achievementPercentage),\n    Below_Threshold: parseFloat(achievementPercentage) < 60\n  };\n});\n\n// Sort by Sales_Value_PKR descending\nrepsData.sort((a, b) => b.Sales_Value_PKR - a.Sales_Value_PKR);\n\n// Identify top performer\nconst topPerformer = repsData.length > 0 ? repsData[0].Rep_Name : null;\n\n// Add rank to each rep\nrepsData.forEach((rep, index) => {\n  rep.Rank = index + 1;\n  rep.Is_Top_Performer = rep.Rep_Name === topPerformer;\n});\n\n// Calculate team aggregates\nconst totalSales = repsData.reduce((sum, rep) => sum + rep.Sales_Value_PKR, 0);\nconst averageAchievement = repsData.length > 0\n  ? repsData.reduce((sum, rep) => sum + rep.Achievement_Percentage, 0) / repsData.length\n  : 0;\nconst repCount = repsData.length;\n\n// Create summary object\nconst summary = {\n  Total_Sales_PKR: totalSales,\n  Average_Achievement_Percentage: parseFloat(averageAchievement.toFixed(2)),\n  Total_Reps: repCount,\n  Top_Performer: topPerformer,\n  Reps_Below_Threshold: repsData.filter(rep => rep.Below_Threshold).length\n};\n\n// Return array with all rep data plus summary\nconst output = repsData.map(rep => ({\n  json: {\n    ...rep,\n    Team_Summary: summary\n  }\n}));\n\nreturn output;"
+      },
+      "id": "ec24cbae-7d44-4be8-ac78-7d33af374c75",
+      "name": "Calculate KPIs & Rank",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1376,
+        496
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c0d6f3c9-2652-4801-8232-fbeb1db27c44",
+      "name": "Merge with Config",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1600,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate structured HTML email report\nconst items = $input.all();\n\nif (items.length === 0) {\n  return [{ json: { html: '<p>No data available for report generation.</p>' } }];\n}\n\n// Get report date (today)\nconst reportDate = $today.toFormat('MMMM dd, yyyy');\n\n// Extract team summary from first item with safe null checks and fallback values\nconst summary = (items[0] && items[0].json && items[0].json.Team_Summary) \n  ? items[0].json.Team_Summary \n  : {\n      Total_Sales_PKR: 0,\n      Average_Achievement_Percentage: 0,\n      Total_Reps: 0,\n      Top_Performer: 'N/A',\n      Reps_Below_Threshold: 0\n    };\n\n// Get all reps data sorted by sales (already sorted from previous node)\nconst repsData = items.map(item => item.json);\n\n// Get low performers (below threshold)\nconst lowPerformers = repsData.filter(rep => rep.Below_Threshold);\n\n// Function to get color based on achievement percentage\nfunction getAchievementColor(percentage) {\n  if (percentage >= 80) return '#28a745'; // Green\n  if (percentage >= 60) return '#ffc107'; // Amber\n  return '#dc3545'; // Red\n}\n\n// Build HTML email\nconst html = `\n<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body {\n      font-family: Arial, sans-serif;\n      line-height: 1.6;\n      color: #333;\n      max-width: 900px;\n      margin: 0 auto;\n      padding: 20px;\n    }\n    .header {\n      background-color: #007bff;\n      color: white;\n      padding: 20px;\n      text-align: center;\n      border-radius: 5px;\n      margin-bottom: 20px;\n    }\n    .header h1 {\n      margin: 0;\n      font-size: 24px;\n    }\n    .header p {\n      margin: 5px 0 0 0;\n      font-size: 14px;\n    }\n    .summary-section {\n      background-color: #f8f9fa;\n      padding: 20px;\n      border-radius: 5px;\n      margin-bottom: 20px;\n    }\n    .summary-stats {\n      display: grid;\n      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));\n      gap: 15px;\n      margin-bottom: 15px;\n    }\n    .stat-box {\n      background-color: white;\n      padding: 15px;\n      border-radius: 5px;\n      border-left: 4px solid #007bff;\n    }\n    .stat-label {\n      font-size: 12px;\n      color: #666;\n      text-transform: uppercase;\n      margin-bottom: 5px;\n    }\n    .stat-value {\n      font-size: 24px;\n      font-weight: bold;\n      color: #333;\n    }\n    .top-performer {\n      background-color: #28a745;\n      color: white;\n      padding: 15px;\n      border-radius: 5px;\n      text-align: center;\n      font-size: 18px;\n      font-weight: bold;\n    }\n    .alert-section {\n      background-color: #fff3cd;\n      border-left: 4px solid #ffc107;\n      padding: 15px;\n      margin-bottom: 20px;\n      border-radius: 5px;\n    }\n    .alert-section.critical {\n      background-color: #f8d7da;\n      border-left-color: #dc3545;\n    }\n    .alert-section h3 {\n      margin-top: 0;\n      color: #856404;\n    }\n    .alert-section.critical h3 {\n      color: #721c24;\n    }\n    .alert-list {\n      margin: 10px 0 0 0;\n      padding-left: 20px;\n    }\n    table {\n      width: 100%;\n      border-collapse: collapse;\n      margin-top: 20px;\n      background-color: white;\n    }\n    th {\n      background-color: #007bff;\n      color: white;\n      padding: 12px;\n      text-align: left;\n      font-weight: bold;\n    }\n    td {\n      padding: 12px;\n      border-bottom: 1px solid #dee2e6;\n    }\n    tr:hover {\n      background-color: #f8f9fa;\n    }\n    .achievement-badge {\n      display: inline-block;\n      padding: 5px 10px;\n      border-radius: 3px;\n      color: white;\n      font-weight: bold;\n    }\n    .footer {\n      margin-top: 30px;\n      padding-top: 20px;\n      border-top: 1px solid #dee2e6;\n      text-align: center;\n      font-size: 12px;\n      color: #666;\n    }\n  </style>\n</head>\n<body>\n  <div class=\"header\">\n    <h1>📊 Daily FMCG Sales Report</h1>\n    <p>Report Date: ${reportDate}</p>\n  </div>\n\n  <div class=\"summary-section\">\n    <h2 style=\"margin-top: 0;\">Summary Statistics</h2>\n    <div class=\"summary-stats\">\n      <div class=\"stat-box\">\n        <div class=\"stat-label\">Total Sales</div>\n        <div class=\"stat-value\">PKR ${Number(summary.Total_Sales_PKR || 0).toLocaleString()}</div>\n      </div>\n      <div class=\"stat-box\">\n        <div class=\"stat-label\">Average Achievement</div>\n        <div class=\"stat-value\">${Number(summary.Average_Achievement_Percentage || 0).toFixed(2)}%</div>\n      </div>\n      <div class=\"stat-box\">\n        <div class=\"stat-label\">Total Reps</div>\n        <div class=\"stat-value\">${Number(summary.Total_Reps || 0)}</div>\n      </div>\n      <div class=\"stat-box\">\n        <div class=\"stat-label\">Below Threshold</div>\n        <div class=\"stat-value\">${Number(summary.Reps_Below_Threshold || 0)}</div>\n      </div>\n    </div>\n    <div class=\"top-performer\">\n      🏆 Top Performer: ${summary.Top_Performer || 'N/A'}\n    </div>\n  </div>\n\n  ${lowPerformers.length > 0 ? `\n  <div class=\"alert-section ${lowPerformers.length >= 3 ? 'critical' : ''}\">\n    <h3>⚠️ Low Performance Alert (Below 60% Threshold)</h3>\n    <p><strong>${lowPerformers.length}</strong> sales representative(s) require attention:</p>\n    <ul class=\"alert-list\">\n      ${lowPerformers.map(rep => `\n        <li><strong>${rep.Rep_Name || 'Unknown'}</strong> - ${Number(rep.Achievement_Percentage || 0).toFixed(2)}% achievement (PKR ${Number(rep.Sales_Value_PKR || 0).toLocaleString()} / PKR ${Number(rep.Daily_Target_PKR || 0).toLocaleString()})</li>\n      `).join('')}\n    </ul>\n  </div>\n  ` : ''}\n\n  <h2>Full Sales Performance Table</h2>\n  <table>\n    <thead>\n      <tr>\n        <th>Rank</th>\n        <th>Rep Name</th>\n        <th>Date</th>\n        <th>Sales Value (PKR)</th>\n        <th>Target (PKR)</th>\n        <th>Achievement %</th>\n        <th>Status</th>\n      </tr>\n    </thead>\n    <tbody>\n      ${repsData.map(rep => {\n        const achievementPercentage = Number(rep.Achievement_Percentage || 0);\n        const color = getAchievementColor(achievementPercentage);\n        return `\n        <tr>\n          <td><strong>${Number(rep.Rank || 0)}</strong></td>\n          <td>${rep.Rep_Name || 'Unknown'}${rep.Is_Top_Performer ? ' 🏆' : ''}</td>\n          <td>${rep.Date || 'N/A'}</td>\n          <td>PKR ${Number(rep.Sales_Value_PKR || 0).toLocaleString()}</td>\n          <td>PKR ${Number(rep.Daily_Target_PKR || 0).toLocaleString()}</td>\n          <td>\n            <span class=\"achievement-badge\" style=\"background-color: ${color};\">\n              ${achievementPercentage.toFixed(2)}%\n            </span>\n          </td>\n          <td style=\"color: ${color}; font-weight: bold;\">\n            ${achievementPercentage >= 80 ? 'Excellent' : achievementPercentage >= 60 ? 'On Track' : 'Needs Attention'}\n          </td>\n        </tr>\n        `;\n      }).join('')}\n    </tbody>\n  </table>\n\n  <div class=\"footer\">\n    <p>This is an automated report generated by the FMCG Sales Reporting System.</p>\n    <p>Color Coding: <span style=\"color: #28a745;\">■</span> Green (>80%) | <span style=\"color: #ffc107;\">■</span> Amber (60-80%) | <span style=\"color: #dc3545;\">■</span> Red (<60%)</p>\n  </div>\n</body>\n</html>\n`;\n\nreturn [{ json: { html: html } }];"
+      },
+      "id": "8f349bf7-6b16-4b9b-a5d8-de83a619ff42",
+      "name": "Generate HTML Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Report_Recipients }}",
+        "subject": "=Daily Sales Report - {{ $now.format('yyyy-MM-dd') }}",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "a0ddd84b-0e1d-410c-a8d4-bd9a4960c5e4",
+      "name": "Send Report Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2048,
+        592
+      ],
+      "webhookId": "048d5d6f-5024-4e5f-b8e0-72c5f71c9aeb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vjVubJpkB61iQkrs",
+          "name": "Gmail OAuth2 API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "Report_Date",
+              "value": "={{ $now.format('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "Sent_At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "Reps_Included",
+              "value": "={{ $('Calculate KPIs & Rank').item.json.Team_Summary.Total_Reps || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "id-4",
+              "name": "Total_Sales_PKR",
+              "value": "={{ $('Calculate KPIs & Rank').item.json.Team_Summary.Total_Sales_PKR || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "id-5",
+              "name": "Status",
+              "value": "SENT",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0598e03-4a61-49ad-bf27-ef727e100724",
+      "name": "Prepare Success Log",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2272,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "Report_Date",
+              "value": "={{ $now.format('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "Sent_At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "Reps_Included",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "id-4",
+              "name": "Total_Sales_PKR",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "id-5",
+              "name": "Status",
+              "value": "NO DATA",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c0af5ced-1433-4564-afa6-ba50de2b7efd",
+      "name": "Prepare No Data Log",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1376,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "Report_Date",
+              "value": "={{ $now.format('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "Sent_At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "Reps_Included",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "id-4",
+              "name": "Total_Sales_PKR",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "id-5",
+              "name": "Status",
+              "value": "FAILED",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "987b5720-fa31-4d41-bf0f-566f76e0af8d",
+      "name": "Prepare Error Log",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2272,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1688403949,
+          "mode": "list",
+          "cachedResultName": "Report Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok/edit#gid=1688403949"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Report_Date",
+              "displayName": "Report_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sent_At",
+              "displayName": "Sent_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reps_Included",
+              "displayName": "Reps_Included",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total_Sales_PKR",
+              "displayName": "Total_Sales_PKR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0a4c8452-50e3-4866-a0e6-a496763d54c3",
+      "name": "Write Success Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2496,
+        688
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "e6WYGp0FpcuPYBkh",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1688403949,
+          "mode": "list",
+          "cachedResultName": "Report Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok/edit#gid=1688403949"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Report_Date",
+              "displayName": "Report_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sent_At",
+              "displayName": "Sent_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reps_Included",
+              "displayName": "Reps_Included",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total_Sales_PKR",
+              "displayName": "Total_Sales_PKR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1bc4c18f-ed7c-463c-a788-f029b76aeb1f",
+      "name": "Write No Data Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1600,
+        304
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "e6WYGp0FpcuPYBkh",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok",
+          "mode": "list",
+          "cachedResultName": "Untitled spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1688403949,
+          "mode": "list",
+          "cachedResultName": "Report Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vNppSd-Aoy6VoGKmtMZk0IOCi1yXLxKm4Qnzyn5pKok/edit#gid=1688403949"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Report_Date": "={{$now}}",
+            "Sent_At": "={{$now}}",
+            "Total_Sales_PKR": "0",
+            "Reps_Included": "0",
+            "Status": "\"FAILED\""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Report_Date",
+              "displayName": "Report_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sent_At",
+              "displayName": "Sent_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reps_Included",
+              "displayName": "Reps_Included",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total_Sales_PKR",
+              "displayName": "Total_Sales_PKR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c6f128c0-fe1b-4768-9e65-706b6dba07e1",
+      "name": "Write Error Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2496,
+        496
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "e6WYGp0FpcuPYBkh",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily 6 PM Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Sales Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sales Data": {
+      "main": [
+        [
+          {
+            "node": "Validate Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Data": {
+      "main": [
+        [
+          {
+            "node": "Filter Today's Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Today's Data": {
+      "main": [
+        [
+          {
+            "node": "Check Data Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Data Exists": {
+      "main": [
+        [
+          {
+            "node": "Calculate KPIs & Rank",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare No Data Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate KPIs & Rank": {
+      "main": [
+        [
+          {
+            "node": "Merge with Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Merge with Config",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge with Config": {
+      "main": [
+        [
+          {
+            "node": "Generate HTML Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate HTML Report": {
+      "main": [
+        [
+          {
+            "node": "Send Report Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Report Email": {
+      "main": [
+        [
+          {
+            "node": "Prepare Success Log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Success Log": {
+      "main": [
+        [
+          {
+            "node": "Write Success Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare No Data Log": {
+      "main": [
+        [
+          {
+            "node": "Write No Data Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Error Log": {
+      "main": [
+        [
+          {
+            "node": "Write Error Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "bc5a1d62-7e80-4d1f-8550-dbd951c61b29",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0954e7d5ae1fe114d9dd08e0a2d354efb8a3e087c3746f841912f6b345cb7e20"
+  },
+  "id": "KdeMGhPcj4UioMRd",
+  "tags": []
+}
